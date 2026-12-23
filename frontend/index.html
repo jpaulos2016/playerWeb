@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JP-MusicPlayer (Web)</title>
+  <meta name="theme-color" content="#0b0b0d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
+  <div class="ambient-scrim" aria-hidden="true"></div>
+
+  <!-- Tela de Login Linux PAM -->
+  <main id="login-view" class="login-screen">
+    <section class="login-card">
+      <div class="login-brand">
+        <img src="/icon.svg" alt="JP-MusicPlayer" width="36" height="36" />
+        <div>
+          <h1>JP-MusicPlayer</h1>
+          <p class="muted">Servidor Local · Debian 13 (Trixie)</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="login-form" autocomplete="on">
+        <label for="login-username">Usuário Linux</label>
+        <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="ex.: joao" />
+
+        <label for="login-password">Senha do sistema</label>
+        <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+
+        <p id="login-error" class="error-text" hidden></p>
+
+        <button id="login-submit" type="submit" class="btn-primary">Entrar</button>
+      </form>
+
+      <p class="login-hint">
+        Autenticação via PAM do sistema operacional. Sessão protegida por cookie HttpOnly.
+      </p>
+    </section>
+  </main>
+
+  <!-- Aplicação principal -->
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="/icon.svg" alt="JP-MusicPlayer" width="28" height="28" />
+        <span>JP-MusicPlayer</span>
+      </div>
+
+      <nav class="nav-list" aria-label="Navegação">
+        <button class="nav-item active" data-tab="player">Reproduzindo</button>
+        <button class="nav-item" data-tab="folders">Pastas</button>
+        <button class="nav-item" data-tab="playlists">Playlists</button>
+        <button class="nav-item" data-tab="eq">Equalizador</button>
+        <button class="nav-item" data-tab="sources">Fontes de rede</button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="section-label">Pastas favoritas</div>
+        <div id="favorites-list" class="favorites-list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span id="current-user" class="muted mono"></span>
+        <div class="sidebar-actions">
+          <button id="pwa-install-btn" class="btn-ghost btn-sm" hidden>Instalar app</button>
+          <button id="logout-btn" class="btn-ghost btn-sm">Sair</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <header class="topbar">
+        <h2 id="view-title">Reproduzindo</h2>
+        <div class="topbar-right">
+          <input id="quick-search" type="search" placeholder="Buscar na lista carregada..." aria-label="Buscar faixas" />
+        </div>
+      </header>
+
+      <div id="toast" class="toast" hidden></div>
+
+      <!-- Aba: Reproduzindo & Fila -->
+      <section id="tab-player" class="tab-panel active">
+        <div class="now-playing">
+          <div class="cover-wrap">
+            <img id="cover-art" src="/icon.svg" alt="Capa do álbum" />
+          </div>
+          <div class="track-info">
+            <p class="eyebrow" id="track-meta-line">Nenhuma faixa selecionada</p>
+            <h3 id="track-title">Escolha uma pasta para começar</h3>
+            <p id="track-artist" class="muted">A navegação é manual — nenhuma varredura automática é feita.</p>
+            <div class="quick-actions">
+              <button class="btn-primary" id="goto-folders-btn">Selecionar pasta</button>
+              <button class="btn-ghost" id="save-queue-pl-btn">Salvar fila como playlist</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-header">
+          <h3>Fila de reprodução</h3>
+          <span id="queue-count" class="muted mono">0 faixas</span>
+        </div>
+        <div class="track-table-wrap">
+          <table class="track-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Título</th>
+                <th>Artista</th>
+                <th>Álbum</th>
+                <th>Formato</th>
+                <th class="right">Duração</th>
+              </tr>
+            </thead>
+            <tbody id="track-list-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Aba: Explorador manual de pastas -->
+      <section id="tab-folders" class="tab-panel">
+        <div class="browser-toolbar">
+          <button id="fs-up-btn" class="btn-ghost" disabled>Subir pasta</button>
+          <div id="fs-current-path" class="path-box mono">/</div>
+          <button id="fs-fav-btn" class="btn-ghost">Favoritar</button>
+          <label class="checkbox-label">
+            <input id="fs-recursive" type="checkbox" />
+            Incluir subpastas
+          </label>
+          <button id="fs-load-btn" class="btn-primary">Carregar pasta</button>
+        </div>
+
+        <div id="fs-roots" class="roots-bar"></div>
+
+        <div class="browser-columns">
+          <div>
+            <h4>Subpastas acessíveis</h4>
+            <div id="fs-dirs" class="fs-list"></div>
+          </div>
+          <div>
+            <h4>Prévia de áudios nesta pasta</h4>
+            <div id="fs-files" class="fs-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Aba: Playlists -->
+      <section id="tab-playlists" class="tab-panel">
+        <form id="playlist-create-form" class="inline-form">
+          <input id="playlist-name-input" type="text" required placeholder="Nome da nova playlist" />
+          <button type="submit" class="btn-primary">Criar com fila atual</button>
+        </form>
+        <div id="playlists-grid" class="card-grid"></div>
+      </section>
+
+      <!-- Aba: Equalizador 10 bandas -->
+      <section id="tab-eq" class="tab-panel">
+        <div class="eq-toolbar">
+          <div class="preset-buttons" id="eq-presets">
+            <button data-preset="Flat" class="btn-ghost active">Flat</button>
+            <button data-preset="Rock" class="btn-ghost">Rock</button>
+            <button data-preset="Bass Boost" class="btn-ghost">Bass Boost</button>
+            <button data-preset="Vocal" class="btn-ghost">Vocal</button>
+          </div>
+          <div class="eq-actions">
+            <input id="eq-profile-name" type="text" placeholder="Nome do perfil" />
+            <button id="eq-save-btn" class="btn-primary">Salvar perfil</button>
+            <button id="eq-reset-btn" class="btn-ghost">Resetar</button>
+          </div>
+        </div>
+
+        <div id="eq-bands" class="eq-bands"></div>
+
+        <div class="saved-profiles">
+          <h4>Perfis salvos do usuário</h4>
+          <div id="eq-saved-list" class="roots-bar"></div>
+        </div>
+      </section>
+
+      <!-- Aba: Fontes de rede -->
+      <section id="tab-sources" class="tab-panel">
+        <p class="muted">
+          Pastas SMB/CIFS e NFS já montadas no Linux aparecem no explorador manual de pastas. Abaixo você pode conectar WebDAV/HTTP(S), Subsonic/Navidrome, Jellyfin/Emby e descobrir servidores DLNA/UPnP na rede local.
+        </p>
+
+        <form id="source-form" class="source-form">
+          <input id="src-name" type="text" required placeholder="Nome (ex.: Navidrome Casa)" />
+          <select id="src-type">
+            <option value="subsonic">Subsonic / Navidrome</option>
+            <option value="jellyfin">Emby / Jellyfin</option>
+            <option value="webdav">WebDAV / HTTP(S)</option>
+          </select>
+          <input id="src-url" type="url" required placeholder="http://192.168.1.10:4533" />
+          <input id="src-user" type="text" placeholder="Usuário (opcional)" />
+          <input id="src-secret" type="password" placeholder="Senha ou API Key" />
+          <button type="submit" class="btn-primary">Adicionar fonte</button>
+        </form>
+
+        <div class="dlna-bar">
+          <button id="dlna-scan-btn" class="btn-ghost">Descobrir DLNA / UPnP na LAN</button>
+          <div id="dlna-results" class="muted mono"></div>
+        </div>
+
+        <div id="sources-list" class="card-grid"></div>
+      </section>
+    </section>
+  </div>
+
+  <!-- Mini-player fixo -->
+  <footer id="player-bar" class="player-bar" hidden>
+    <div class="pb-track">
+      <img id="pb-cover" src="/icon.svg" alt="Capa" />
+      <div class="pb-text">
+        <strong id="pb-title">—</strong>
+        <span id="pb-artist" class="muted">—</span>
+      </div>
+    </div>
+
+    <div class="pb-center">
+      <div class="pb-controls">
+        <button id="btn-shuffle" class="icon-btn" title="Aleatório" aria-label="Aleatório">⇄</button>
+        <button id="btn-prev" class="icon-btn" title="Anterior" aria-label="Anterior">⏮</button>
+        <button id="btn-play" class="play-btn" title="Reproduzir / Pausar" aria-label="Reproduzir ou Pausar">▶</button>
+        <button id="btn-next" class="icon-btn" title="Próxima" aria-label="Próxima">⏭</button>
+        <button id="btn-repeat" class="icon-btn" title="Repetir" aria-label="Repetir">↻</button>
+      </div>
+      <div class="pb-progress">
+        <span id="time-current" class="mono">0:00</span>
+        <input id="seek-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progresso" />
+        <span id="time-total" class="mono">0:00</span>
+      </div>
+    </div>
+
+    <div class="pb-volume">
+      <button id="btn-mute" class="icon-btn" title="Silenciar" aria-label="Silenciar">🔊</button>
+      <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+      <span id="volume-label" class="mono">80%</span>
+    </div>
+  </footer>
+
+  <audio id="audio-el" crossorigin="use-credentials" preload="metadata"></audio>
+  <script src="/app.js"></script>
+</body>
+</html>

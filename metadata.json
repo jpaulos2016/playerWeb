@@ -1,0 +1,6 @@
+{
+  "name": "JP-MusicPlayer (Web)",
+  "description": "Player de música web moderno para Debian 13 (Trixie) na porta 3007 com autenticação Linux PAM, equalizador 10 bandas via Web Audio API, seleção manual de pastas, cache de capas e suporte a servidores de rede.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

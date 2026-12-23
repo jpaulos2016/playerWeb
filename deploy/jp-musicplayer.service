@@ -1,0 +1,27 @@
+[Unit]
+Description=JP-MusicPlayer (Web) - Player de Musica com PAM e Web Audio EQ
+After=network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jpmusic
+Group=jpmusic
+# Grupo shadow permite validar senhas locais via /usr/sbin/unix_chkpwd / libpam
+# sem executar a aplicacao como root.
+SupplementaryGroups=shadow
+WorkingDirectory=/opt/jp-musicplayer
+EnvironmentFile=/opt/jp-musicplayer/.env
+ExecStart=/opt/jp-musicplayer/venv/bin/uvicorn backend.main:app --host ${HOST} --port ${PORT} --proxy-headers
+Restart=on-failure
+RestartSec=4
+
+# Endurecimento systemd (mantendo leitura dos mounts de musica e PAM)
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/jp-musicplayer/data
+
+[Install]
+WantedBy=multi-user.target
